@@ -1,0 +1,185 @@
+/* Tournament workspace */
+.nav-item, a.btn { text-decoration: none; }
+.nav-item:focus-visible { outline: 2px solid #b3c6ff; outline-offset: 2px; }
+.crumbs strong { font-weight: 500; color: var(--muted); }
+.workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.workspace-form { display: grid; gap: 12px; margin-bottom: 18px; }
+.workspace-table { overflow-x: auto; margin-top: 16px; }
+.workspace-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.workspace-table th, .workspace-table td { padding: 10px; border-bottom: 1px solid var(--line); }
+.workspace-table th { background: #f2f4f7; font-weight: 600; white-space: nowrap; }
+.workspace-table td .btn { margin: 2px 4px 2px 0; white-space: nowrap; }
+#tournament-picker { max-width: 28rem; margin-bottom: 18px; }
+#workspace-notice { color: var(--ok); margin: 0 0 12px; }
+#workspace-error { margin: 0 0 12px; }
+#management-view [hidden] { display: none; }
+#configure-tournament { margin: 0 6px 8px 0; }
+.sidebar[hidden] { display: none; }
+.workspace-form input[type="checkbox"] { justify-self: start; }
+
+.roster-fields { display: grid; gap: 12px; }
+.roster-fields:empty { display: none; }
+.workspace-section { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; }
+.workspace-section h2 { margin-bottom: 12px; }
+.check-in-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: 8px; }
+.check-in-list .field { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+
+.tournament-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  max-width: 620px;
+}
+
+.tournament-filters .field {
+  display: grid;
+  gap: 5px;
+}
+
+.tournament-filters input {
+  width: 100%;
+  padding-inline: 12px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.event-name,
+.event-progress {
+  display: grid;
+  gap: 4px;
+}
+
+.event-name small {
+  color: var(--muted);
+}
+
+.event-progress progress {
+  width: 100%;
+  max-width: 95px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.participant-list-section {
+  margin-top: 16px;
+}
+
+.participant-list-section .workspace-form {
+  margin-top: 10px;
+}
+
+.workspace-section > summary {
+  cursor: pointer;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+
+.seed-confirmation {
+  max-width: min(500px, calc(100vw - 30px));
+}
+
+.seed-confirmation h2 {
+  margin-bottom: 8px;
+}
+
+.seed-confirmation ol {
+  max-height: 35vh;
+  overflow: auto;
+  padding-left: 24px;
+}
+
+.result-placements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.results-heading {
+  margin-top: 18px;
+}
+
+@media (max-width: 720px) {
+  .workspace-table {
+    overflow: visible;
+  }
+
+  .workspace-table table,
+  .workspace-table tbody,
+  .workspace-table tr {
+    display: block;
+  }
+
+  .workspace-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .workspace-table tr {
+    margin-bottom: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+
+  .workspace-table td {
+    display: grid;
+    grid-template-columns: minmax(80px, 30%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .workspace-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .workspace-table td input[type="checkbox"] {
+    justify-self: start;
+  }
+}
+
+
+.roster-save-actions {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.roster-saved-dialog {
+  background: var(--card);
+}
+
+.input-help {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.field > .field-error {
+  display: block;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--err) !important;
+}

@@ -1,0 +1,232 @@
+.bracket-page {
+  max-width: none;
+  padding: clamp(16px, 2.6vw, 44px);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.bracket-page .page-head {
+  margin-bottom: 16px;
+}
+
+.bracket-page .page-lead,
+.bracket-page #tournament-picker {
+  color: var(--muted);
+}
+
+.bracket-page #active-tournament {
+  background: var(--card);
+  border-color: var(--line);
+  color: inherit;
+}
+
+.bracket-page #management-view > .card {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.bracket-page + .foot {
+  display: none;
+}
+
+.bracket-page #workspace-content > .workspace-actions {
+  margin: 0 0 12px;
+}
+
+.bracket-page #workspace-notice {
+  color: var(--ok);
+}
+
+.board-champion {
+  margin-block: 10px;
+  color: var(--ok);
+  overflow-wrap: anywhere;
+}
+
+.board-scroll {
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-color: var(--muted-2) var(--line-soft);
+}
+
+.match-board {
+  --round-gap: clamp(24px, 3.7vw, 68px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--rounds), minmax(0, 1fr));
+  gap: var(--round-gap);
+  min-height: max(310px, calc(100dvh - 310px));
+  width: 100%;
+  min-width: calc(var(--rounds) * 180px + (var(--rounds) - 1) * var(--round-gap));
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+
+.board-round {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+}
+
+.board-round-name {
+  text-align: center;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.board-slots {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 20px;
+  padding-block: 24px 14px;
+}
+
+.board-match {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.board-match:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.board-scroll:focus-visible,
+.board-match:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.board-player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(8px, 1vw, 16px);
+  block-size: clamp(42px, 5.5dvh, 62px);
+  padding-inline: clamp(8px, 1.1vw, 18px);
+  font-weight: 650;
+}
+
+.board-player + .board-player {
+  border-top: 1px solid var(--line);
+}
+
+.board-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-avatar {
+  display: grid;
+  width: clamp(23px, 2.2vw, 34px);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 6px;
+  background: hsl(var(--player-hue) 82% 86%);
+  color: hsl(var(--player-hue) 60% 26%);
+  font-size: 12px;
+}
+
+.board-score {
+  inline-size: 4ch;
+  text-align: right;
+  font-size: clamp(18px, 1.7vw, 25px);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-winner {
+  color: var(--ok);
+}
+
+.board-player-pending {
+  color: var(--muted);
+}
+
+.board-player-pending .board-avatar {
+  background: var(--line-soft);
+  color: inherit;
+}
+
+.board-match-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: repeat(2, 18px);
+  grid-template-areas: "number status"
+                       "time time";
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.board-match-number {
+  grid-area: number;
+  color: var(--ink-2);
+  font-weight: 650;
+}
+
+.board-match-time {
+  grid-area: time;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-match-status {
+  grid-area: status;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.board-line {
+  position: absolute;
+  background: var(--muted-2);
+}
+
+.bracket-page #tournament-picker label {
+  color: inherit;
+}
+
+[data-theme="night"] .board-player:not(.board-player-pending) .board-avatar {
+  background: hsl(var(--player-hue) 75% 76%);
+  color: hsl(var(--player-hue) 64% 18%);
+}
+
+.match-format-note {
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+
+.board-fixed .board-slots {
+  justify-content: flex-start;
+}
+
+.board-fixed.board-single-group .board-slots {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+}

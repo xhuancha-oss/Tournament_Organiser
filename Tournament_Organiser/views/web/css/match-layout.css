@@ -1,0 +1,122 @@
+.matches-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.matches-nav .btn {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+.matches-nav .btn:hover,
+.matches-nav [aria-current="page"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.match-board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.match-board-list .board-round-name {
+  text-align: left;
+}
+
+.match-board-list .board-slots,
+.match-board-list.board-single-group .board-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+  gap: 12px;
+  padding: 10px 0 0;
+}
+
+.board-scroll:has(.match-board-list) {
+  overflow: visible;
+}
+
+.updated-match > .board-match,
+tr.updated-match > td {
+  background: var(--accent-soft);
+}
+
+.updated-match > .board-match {
+  border-color: var(--accent);
+}
+
+.match-score-fields {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.match-score-fields input {
+  text-align: center;
+}
+
+.match-scoring h2,
+.match-scoring .workspace-actions {
+  text-align: center;
+  justify-content: center;
+}
+
+.roster-bracket-preview {
+  min-width: 0;
+  padding-block: 12px 16px;
+}
+
+.roster-bracket-preview > p {
+  margin: 6px 0 12px;
+  color: var(--muted);
+}
+
+.roster-bracket-preview .match-board {
+  min-height: 0;
+}
+
+.match-board-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 100%;
+}
+
+.board-lane {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+
+.board-lane-name {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.board-lane-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--rounds), minmax(200px, 1fr));
+  gap: var(--round-gap);
+  min-width: calc(var(--rounds) * 200px + (var(--rounds) - 1) * var(--round-gap));
+}
+
+.match-board-lanes {
+  width: max-content;
+}
+
+.match-board-lanes .board-round-name {
+  font-size: 14px;
+  min-height: 20px;
+}
+
+.match-board-list .board-match {
+  height: 100%;
+}
+
+.match-board-list .board-slots {
+  align-items: stretch;
+}

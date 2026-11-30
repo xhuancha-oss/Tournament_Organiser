@@ -1,0 +1,223 @@
+.account-section + .account-section {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+.account-section h2 {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.account-sign-in,
+.account-settings {
+  max-width: 420px;
+}
+
+.account-settings input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.account-shared {
+  margin-top: 16px;
+}
+
+.account-shared summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+:root[data-sidebar-color="slate"] {
+  --navy: #303849;
+  --sidebar-active: #485975;
+  --brand-mark-background: #5b6e8c;
+}
+
+:root[data-sidebar-color="plum"] {
+  --navy: #382844;
+  --sidebar-active: #634578;
+  --brand-mark-background: #825d92;
+}
+
+:root[data-sidebar-color="forest"] {
+  --navy: #19372e;
+  --sidebar-active: #326451;
+  --brand-mark-background: #39745d;
+}
+
+.nav-item.is-active {
+  background: var(--sidebar-active, #2b4b93);
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --ink: #edf0f7;
+  --ink-2: #d3dae7;
+  --muted: #aab6ca;
+  --muted-2: #9aa9bf;
+  --bg: #121722;
+  --card: #1c2432;
+  --line: #394458;
+  --line-soft: #2c3648;
+  --accent: #5276e0;
+  --accent-hover: #9ab0ff;
+  --accent-soft: #283858;
+  --ok: #8be2b0;
+  --ok-bg: #1e3c31;
+  --err: #ffb4ac;
+  --err-bg: #492c2e;
+}
+
+[data-theme="night"] :is(input, select, textarea, .btn-ghost, .format-option, .format-option input) {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-theme="night"] :is(.btn-ghost:hover, .format-option:hover, .format-option:has(input:checked),
+  .workspace-table th, input:disabled, select:disabled, textarea:disabled, .pill) {
+  background: var(--line-soft);
+  color: var(--ink);
+}
+
+[data-theme="night"] :is(.form-message, .pill-ok, .pill-live) {
+  border-color: var(--line);
+}
+
+[data-theme="night"] .success-panel {
+  background: var(--ok-bg);
+  border-color: var(--line);
+}
+
+[data-theme="night"] .btn:not(.btn-ghost):hover {
+  background: #4264ca;
+}
+
+.sign-in-page {
+  display: grid;
+  align-items: center;
+}
+
+.sign-in-page .page-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sign-in-page #management-view > .card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.account-sign-in {
+  max-width: 450px;
+  margin: 20px auto;
+  padding: clamp(22px, 4vw, 42px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 16px 44px rgb(26 47 88 / 9%);
+}
+
+.sign-in-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 25px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.sign-in-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 24px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.sign-in-switch .sign-in-tab {
+  justify-content: center;
+  min-height: 38px;
+  padding: 5px 6px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.sign-in-switch .sign-in-tab:hover {
+  color: var(--ink);
+}
+
+.sign-in-switch .sign-in-tab[aria-pressed="true"] {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(28 43 72 / 8%);
+}
+
+.account-sign-in h2 {
+  margin-bottom: 18px;
+  font-size: clamp(24px, 3vw, 30px);
+}
+
+.sign-in-form {
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+.sign-in-submit {
+  width: 100%;
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 4px;
+}
+
+.access-prompt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-block: 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink-2);
+}
+
+.sign-in-form .field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.sign-in-form .field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.sign-in-form .field input:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--accent);
+}

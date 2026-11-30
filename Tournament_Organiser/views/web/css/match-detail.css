@@ -1,0 +1,126 @@
+.match-detail-page #management-view > .card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.match-back {
+  margin-bottom: 16px;
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+.match-back:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.match-summary {
+  padding: clamp(16px, 3vw, 32px);
+  background: linear-gradient(160deg, var(--accent-soft), var(--card) 62%);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgb(26 47 88 / 6%);
+}
+
+.match-summary-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+}
+
+.match-summary-header h2 {
+  font-size: 20px;
+}
+
+.match-summary-header p {
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.match-lineup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(6px, 3vw, 40px);
+  align-items: center;
+  margin: clamp(18px, 2.8vw, 34px) auto 4px;
+  max-width: 720px;
+  text-align: center;
+}
+
+.match-side {
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  gap: 11px;
+  overflow-wrap: anywhere;
+  font-size: clamp(15px, 2vw, 22px);
+}
+
+.match-side .board-avatar {
+  width: clamp(46px, 8vw, 100px);
+  font-size: clamp(18px, 3vw, 36px);
+  border-radius: 21%;
+  font-weight: 750;
+}
+
+.match-current-score {
+  display: grid;
+  justify-items: center;
+  color: var(--muted);
+}
+
+.match-current-score strong {
+  color: var(--ink);
+  font-size: clamp(22px, 4vw, 48px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+}
+
+.match-current-score span,
+.match-winner {
+  font-size: 13px;
+}
+
+.match-winner {
+  color: var(--ok);
+  font-weight: 650;
+}
+
+.match-availability {
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+.match-scoring {
+  margin-top: 18px;
+}
+
+.match-scoring h2 {
+  font-size: 18px;
+}
+
+.match-score-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin-top: 14px;
+  max-width: 420px;
+}
+
+.match-score-fields .field {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.match-score-fields input {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}

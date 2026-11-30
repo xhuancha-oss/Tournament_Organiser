@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Tournament management system: enter tournament details, choose a format and create a tournament.">
+  <title>Create Tournament · Tournament Organiser</title>
+  <link rel="stylesheet" href="./css/shell.css">
+  <link rel="stylesheet" href="./css/create-tournament.css">
+  <link rel="stylesheet" href="./css/workspace.css">
+  <link rel="stylesheet" href="./css/match-board.css">
+  <link rel="stylesheet" href="./css/match-detail.css">
+  <link rel="stylesheet" href="./css/match-layout.css">
+  <link rel="stylesheet" href="./css/account.css">
+  <link rel="stylesheet" href="./css/branding.css">
+  <script type="module" src="./js/controllers/create-tournament.js"></script>
+  <script type="module" src="./js/controllers/workspace.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8v3a4 4 0 0 1-8 0V4Z"/><path d="M6 5H4v1a2 2 0 0 0 2 2M14 5h2v1a2 2 0 0 1-2 2"/><path d="M10 11v3M7 16h6"/></svg>
+        </span>
+        <span class="brand-name"><strong>TOURNAMENT</strong><small>ORGANISER</small></span>
+      </div>
+
+      <p class="nav-label">Tournament workspace</p>
+      <nav class="nav" aria-label="Modules">
+        <a href="#tournaments" class="nav-item" data-view="tournaments"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1.2"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1.2"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1.2"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1.2"/></svg>Tournaments</a>
+        <a href="#create" class="nav-item" data-view="create"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>Create tournament</a>
+        <a href="#players" class="nav-item" data-view="players"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="5.6" cy="5.6" r="2.2"/><path d="M2.2 13.2c0-1.9 1.6-3.2 3.4-3.2s3.4 1.3 3.4 3.2"/><circle cx="11.4" cy="6.4" r="1.7"/><path d="M10.5 9.6c1.7-.3 3.3.9 3.3 2.8"/></svg>Players</a>
+        <a href="#bracket" class="nav-item" data-view="bracket"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 3.2v3.4h4v3.4M8 10h4V6.6"/><circle cx="4" cy="2.2" r="1.1"/><circle cx="12" cy="5.6" r="1.1"/><circle cx="8" cy="12" r="1.1"/></svg>Matches</a>
+        <a href="#scores" class="nav-item" data-view="scores"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l.8-2.6 6.6-6.6 2 2-6.6 6.6L3 13Z"/></svg>Scores</a>
+        <a href="#results" class="nav-item" data-view="results"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M5 3h6v3a3 3 0 0 1-6 0V3Z"/><path d="M5 4H3v1a2 2 0 0 0 2 2M11 4h2v1a2 2 0 0 1-2 2"/><path d="M8 9v3M5.5 13h5"/></svg>Results</a>
+        <a href="#mine" class="nav-item" data-view="mine"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5" r="2.5"/><path d="M3 13c0-2 2-3.5 5-3.5s5 1.5 5 3.5"/></svg>My account</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="avatar">O</span>
+        <span class="who"><strong>Organiser</strong><small>Tournament admin</small></span>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <span class="crumbs">Tournament workspace <span>/</span> <strong id="current-view">Create tournament</strong></span>
+        <span class="env"><i class="dot" aria-hidden="true"></i><span id="mode-badge">API mode</span></span>
+      </header>
+
+      <main class="page">
+        <div id="creation-view">
+          <div class="page-head">
+            <p class="eyebrow">Tournament setup</p>
+            <div class="title-row">
+              <h1 tabindex="-1">Create Tournament</h1>
+              <span class="pill pill-draft">Draft</span>
+            </div>
+            <p class="page-lead">Enter the details, choose a format and create the tournament.</p>
+          </div>
+
+          <section id="success-panel" class="card success-panel" hidden tabindex="-1" aria-labelledby="success-title">
+            <div class="card-head"><span id="created-event-logo" class="board-avatar" aria-hidden="true">—</span><h2 id="success-title">Tournament created</h2><span class="pill pill-ok">Saved</span></div>
+            <p id="success-message" class="success-line"></p>
+            <p id="success-detail" class="hint"></p>
+            <a class="btn" id="configure-tournament" href="#players">Add participants</a>
+            <button type="button" class="btn btn-ghost" id="create-another">Create another</button>
+          </section>
+
+          <div id="create-sign-in" hidden></div>
+          <div class="grid" id="editor">
+            <section class="card form-card" aria-labelledby="form-title">
+              <div class="card-head">
+                <h2 id="form-title">Basic tournament information</h2>
+                <span class="pill">Required fields *</span>
+              </div>
+              <p class="hint form-hint">Fill in the details below to build your tournament profile.</p>
+
+              <form id="tournament-form" novalidate>
+                <div class="field">
+                  <label for="name">Tournament name <span class="req">*</span></label>
+                  <div class="input-with-count">
+                    <input id="name" name="name" type="text" required maxlength="80" autocomplete="off" placeholder="e.g. 2026 Campus Badminton Open" aria-describedby="name-error">
+                    <span id="name-count" class="counter" aria-hidden="true">0 / 80</span>
+                  </div>
+                  <p class="field-error" id="name-error"></p>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label for="entry-type">Participation type</label>
+                    <select id="entry-type" name="entry_type" aria-describedby="entry-type-error">
+                      <option value="individual">Individual</option>
+                      <option value="team">Team</option>
+                    </select>
+                    <p class="field-error" id="entry-type-error"></p>
+                  </div>
+                  <div class="field">
+                    <label for="tournament-logo">Tournament logo <span class="opt">Optional</span></label>
+                    <input id="tournament-logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-error">
+                    <button type="button" id="remove-tournament-logo" class="btn btn-ghost" hidden>Remove logo</button>
+                    <p class="field-error" id="logo-error" role="alert"></p>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="start-time">Start time <span class="req">*</span></label>
+                    <input id="start-time" name="start_time" type="datetime-local" required aria-describedby="start-time-error">
+                    <p class="field-error" id="start-time-error"></p>
+                  </div>
+                  <div class="field">
+                    <label for="end-time">End time <span class="req">*</span></label>
+                    <input id="end-time" name="end_time" type="datetime-local" required aria-describedby="end-time-error">
+                    <p class="field-error" id="end-time-error"></p>
+                  </div>
+                </div>
+                <p class="hint">Times are entered in the current device time zone: <span id="timezone"></span></p>
+
+                <fieldset class="format-field" aria-describedby="format-error">
+                  <legend>Tournament format <span class="req">*</span></legend>
+                  <p class="hint">Choose the format that suits this tournament.</p>
+                  <div class="format-options">
+                    <label class="format-option"><input type="radio" name="format" value="single_elimination" required checked><span class="format-body"><strong>Single Elimination</strong><span>One match decides it all. Fast-paced, efficient way to crown a champion.</span></span></label>
+                    <label class="format-option"><input type="radio" name="format" value="double_elimination"><span class="format-body"><strong>Double Elimination</strong><span>One loss still leaves a chance. Competitive with a safety net.</span></span></label>
+                    <label class="format-option"><input type="radio" name="format" value="round_robin"><span class="format-body"><strong>Round Robin</strong><span>Everyone plays everyone. Final standings decided by points.</span></span></label>
+                  </div>
+                  <p class="field-error" id="format-error"></p>
+                </fieldset>
+
+                <div class="field">
+                  <label for="description">Tournament description <span class="opt">Optional</span></label>
+                  <textarea id="description" name="description" rows="4" maxlength="1000" placeholder="Describe the schedule, entry requirements or anything else players should know." aria-describedby="description-error"></textarea>
+                  <div class="below-textarea"><p class="field-error" id="description-error"></p><span id="description-count" class="counter">0 / 1000</span></div>
+                </div>
+
+                <div id="form-message" class="form-message" role="alert" hidden></div>
+
+                <div class="form-footer">
+                  <p class="draft-status hint" id="draft-status" role="status">Draft is only saved in this browser</p>
+                  <div class="form-actions">
+                    <button type="button" class="btn btn-ghost" id="reset-button">Clear</button>
+                    <button type="submit" class="btn" id="submit-button">Create tournament</button>
+                  </div>
+                </div>
+              </form>
+            </section>
+
+            <aside class="side" aria-label="Tournament preview">
+              <section class="card preview-card">
+                <div class="card-head"><h2>Tournament preview</h2><span class="pill pill-live"><i class="dot" aria-hidden="true"></i>Live</span></div>
+                <span class="preview-state">Not created yet</span>
+                <div class="brand-title"><span id="preview-logo" class="board-avatar" aria-hidden="true">—</span>
+                  <h3 id="preview-name">Your next great tournament</h3>
+                </div>
+                <dl class="kv">
+                  <div><dt>Participation</dt><dd id="preview-entry-type">Individual</dd></div>
+                  <div><dt>Format</dt><dd id="preview-format">Single Elimination</dd></div>
+                  <div><dt>Start time</dt><dd id="preview-start">Not set</dd></div>
+                  <div><dt>End time</dt><dd id="preview-end">Not set</dd></div>
+                </dl>
+                <p class="preview-description" id="preview-description" hidden></p>
+              </section>
+              <p class="hint side-hint">After creating the tournament, add participants and set up its matches.</p>
+            </aside>
+          </div>
+        </div>
+        <div id="management-view" hidden>
+          <header class="page-head">
+            <h1 id="management-title" tabindex="-1">Tournaments</h1>
+            <p class="page-lead" id="management-summary"></p>
+          </header>
+          <div class="card">
+            <div class="field" id="tournament-picker" hidden>
+              <label for="active-tournament">Tournament</label>
+              <select id="active-tournament"></select>
+            </div>
+            <p id="workspace-notice" role="status" hidden></p>
+            <p class="form-message" id="workspace-error" role="alert" hidden></p>
+            <div id="workspace-content"></div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="foot">Tournament management system</footer>
+    </div>
+  </div>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Clear the current content?</h2>
+    <p>The entered information and the saved draft will be removed.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="cancel-reset">Keep editing</button>
+      <button type="button" class="btn" id="confirm-reset">Yes, clear</button>
+    </div>
+  </dialog>
+</body>
+</html>
