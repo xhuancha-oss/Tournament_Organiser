@@ -5,9 +5,10 @@ const empty = () => ({ version: 0, players: [], matches: [] });
 const workspaceKey = id => `tos.tournament.workspace.${id}`;
 
 export class WorkspaceError extends Error {
-  constructor(message, status) {
+  constructor(message, status, fieldErrors = {}) {
     super(message);
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -22,7 +23,7 @@ async function request(path, options) {
       throw new WorkspaceError('The running backend does not have the match configuration API. Stop it with Ctrl+C, run python3 -m server.run from the project root, then retry.', 404);
     }
     if (!response.ok) {
-      throw new WorkspaceError(data?.message || `Request failed (HTTP ${response.status}).`, response.status);
+      throw new WorkspaceError(data?.message || `Request failed (HTTP ${response.status}).`, response.status, data?.errors);
     }
     if (controller.signal.aborted) throw new Error('Response timed out');
     if (!data || typeof data !== 'object') {
@@ -48,20 +49,65 @@ export async function listTournaments() {
   return (await request(config.endpoint)).tournaments;
 }
 
+export function saveArchiveState(id, archived, accountId) {
+  return request(`${config.endpoint}/${id}/archive`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ archived, account_id: accountId }),
+  });
+}
+
 export async function loadWorkspace(id) {
   if (config.mode === 'local') {
-    return JSON.parse(localStorage.getItem(workspaceKey(id)) || 'null') || empty();
+    return readLocalWorkspace(id);
   }
   return request(`${config.endpoint}/${id}/workspace`);
 }
 
+function readLocalWorkspace(id) {
+  const workspace = JSON.parse(localStorage.getItem(workspaceKey(id)) || 'null') || empty();
+  workspace.matches.forEach((match, index) => { match.id ??= `m-legacy-${index}`; });
+  return workspace;
+}
+
+export function datesLocked(workspace) {
+  return Boolean(workspace.bracket || workspace.matches.length);
+}
+
+export async function saveTournamentDetails(id, changes, accountId) {
+  if (config.mode === 'local') {
+    const tournaments = JSON.parse(localStorage.getItem(TOURNAMENTS_KEY) || '[]');
+    const tournament = tournaments.find(item => item.id === id);
+    if (!tournament) throw new WorkspaceError('Tournament not found.', 404);
+    if ((changes.start_time || changes.end_time) && datesLocked(readLocalWorkspace(id))) {
+      throw new WorkspaceError('Tournament dates are locked once matches are scheduled.', 409);
+    }
+    Object.assign(tournament, changes);
+    localStorage.setItem(TOURNAMENTS_KEY, JSON.stringify(tournaments));
+    return tournament;
+  }
+  return request(`${config.endpoint}/${id}/details`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...changes, account_id: accountId }),
+  });
+}
+
 export async function saveWorkspace(id, workspace, playerCount, accountId) {
   if (config.mode === 'local') {
-    const current = JSON.parse(localStorage.getItem(workspaceKey(id)) || 'null') || empty();
+    const current = readLocalWorkspace(id);
     if (current.version !== workspace.version) {
       throw new WorkspaceError('This tournament changed in another tab. Reload it and try again.', 409);
     }
-    const saved = { ...workspace, version: workspace.version + 1 };
+    const rosterLocked = workspace.roster_locked || current.matches.some(match => match.scores);
+    const tournaments = JSON.parse(localStorage.getItem(TOURNAMENTS_KEY) || '[]');
+    const isRoundRobin = tournaments.find(item => item.id === id)?.format === 'round_robin';
+    if (isRoundRobin && rosterLocked && JSON.stringify(current.players) !== JSON.stringify(workspace.players)) {
+      throw new WorkspaceError('The round robin roster is locked after the first saved score.', 400);
+    }
+    const matches = workspace.matches.map(match => match.id ? match : { ...match, id: `m-${crypto.randomUUID()}` });
+    const saved = { ...workspace, matches, version: workspace.version + 1 };
+    if (isRoundRobin && (rosterLocked || matches.some(match => match.scores))) saved.roster_locked = true;
     localStorage.setItem(workspaceKey(id), JSON.stringify(saved));
     return saved;
   }

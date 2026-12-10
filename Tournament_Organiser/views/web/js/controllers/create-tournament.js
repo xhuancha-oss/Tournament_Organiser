@@ -6,6 +6,8 @@ import { accountRequest, browserDraft, browserDraftKey, profile } from '../model
 import { config } from '../config.js';
 import { FORMATS, validateTournament, toPayload } from '../models/tournament-model.js';
 import { createTournament } from '../models/tournament-service.js';
+import { captureDraftTimes, deviceTimeZone, restoredDraftTimes } from '../models/draft-times.js';
+import { offerBrowserDraft } from '../views/browser-draft-choice.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('tournament-form');
@@ -21,14 +23,16 @@ let validationStarted = false;
 let draftTimer;
 let pendingDraft = Promise.resolve(true);
 let unsavedDraft = false;
+let restoredTimes = {};
+let creationKey;
 
 function values() {
-  return {
+  return captureDraftTimes({
     ...Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.value])),
     entry_type: $('entry-type').value,
-    logo,
+    logo, creation_key: creationKey,
     format: form.querySelector('[name="format"]:checked')?.value ?? '',
-  };
+  }, restoredTimes);
 }
 
 function displayErrors(errors) {
@@ -104,6 +108,9 @@ async function resetEditor() {
 }
 
 export function restoreEditor(draft) {
+  $('creation-draft-choice')?.remove();
+  creationKey = draft?.creation_key || crypto.randomUUID();
+  restoredTimes = restoredDraftTimes(draft);
   logoSelection++;
   logoPending = false;
   logo = draft?.logo ?? '';
@@ -116,7 +123,7 @@ export function restoreEditor(draft) {
   $('success-panel').hidden = true;
   $('editor').hidden = false;
   for (const [key, input] of Object.entries(controls)) {
-    if (typeof draft?.[key] === 'string') input.value = draft[key];
+    if (typeof draft?.[key] === 'string') input.value = restoredTimes[key]?.local ?? draft[key];
   }
   const radio = [...form.querySelectorAll('[name="format"]')].find(input => input.value === draft?.format);
   if (radio) radio.checked = true;
@@ -157,11 +164,12 @@ guideField(logoInput, {
 });
 
 $('mode-badge').textContent = config.mode === 'api' ? 'API mode' : 'Local demo mode';
-$('timezone').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+$('timezone').textContent = deviceTimeZone;
 setBusy(true);
 accountReady.then(() => {
   setBusy(false);
   restoreEditor(profile.account ? profile.draft : browserDraft());
+  offerBrowserDraft($('editor'), restoreEditor);
 });
 
 for (const [key, input] of Object.entries(controls)) {
@@ -228,12 +236,14 @@ form.addEventListener('submit', async (event) => {
     focusError(errors);
     return;
   }
+  unsavedDraft = true;
   const savingDraft = flushDraft();
   const payload = { ...toPayload(data), entry_type: data.entry_type, logo: data.logo };
   setBusy(true);
   try {
     await savingDraft;
-    const record = await createTournament(profile.account ? { ...payload, account_id: profile.account.id } : payload, config);
+    const record = await createTournament(profile.account ? { ...payload, account_id: profile.account.id } : payload, config,
+      { requestKey: creationKey });
     const cleared = await clearDraft();
     setLogoBadge($('created-event-logo'), record.name, record.logo);
     $('success-title').textContent = config.mode === 'local' ? 'Tournament created locally' : 'Tournament created';

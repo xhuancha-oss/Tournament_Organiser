@@ -7,6 +7,7 @@ from models.domain.exceptions import ValidationError
 
 
 DRAFT_LIMITS = {"name": 80, "start_time": 32, "end_time": 32, "format": 24, "description": 1000}
+DRAFT_OPTIONAL = {"time_zone": 80, "start_instant": 32, "end_instant": 32, "creation_key": 80}
 
 
 def credentials(payload):
@@ -35,9 +36,9 @@ def validated_draft(payload):
         raise ValidationError("Provide a draft or null to clear it.")
     value = payload["draft"]
     if value is not None:
-        if (not isinstance(value, dict) or not DRAFT_LIMITS.keys() <= value.keys() <= (DRAFT_LIMITS.keys() | {"entry_type", "logo"}) or
+        if (not isinstance(value, dict) or not DRAFT_LIMITS.keys() <= value.keys() <= (DRAFT_LIMITS.keys() | DRAFT_OPTIONAL.keys() | {"entry_type", "logo"}) or
                 any(not isinstance(value[key], str) or len(value[key]) > limit
-                    for key, limit in DRAFT_LIMITS.items())):
+                    for key, limit in {**DRAFT_LIMITS, **DRAFT_OPTIONAL}.items() if key in value)):
             raise ValidationError("The draft contains invalid fields.")
         validate_entry_type(value.get("entry_type", "individual"))
         validate_logo(value.get("logo"))

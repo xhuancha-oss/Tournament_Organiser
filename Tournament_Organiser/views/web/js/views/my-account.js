@@ -176,13 +176,13 @@ export async function myAccount(isCurrent, error) {
     const { tournaments, shared } = await accountRequest('/tournaments');
     if (!isCurrent()) return;
     const renderEvents = (items, panel) => table(['Tournament', 'Format', 'Status', 'Actions'], items.map(event =>
-      [event.name, FORMATS[event.format], event.status.replace(/_/g, ' '),
-        link('Open tournament', 'players', event.id)]), panel);
+      [event.name, FORMATS[event.format], event.archived ? 'Archived' : event.status.replace(/_/g, ' '),
+        link('Open tournament', items === shared ? 'public' : 'overview', event.id)]), panel);
     if (tournaments.length) renderEvents(tournaments, events);
     else events.append(element('p', 'No tournaments created with this account yet.'));
     if (shared.length) {
       const legacy = element('details', '', { class: 'account-shared' });
-      legacy.append(element('summary', 'Earlier shared tournaments'));
+      legacy.append(element('summary', 'Published historical tournaments (read-only)'));
       renderEvents(shared, legacy);
       events.append(legacy);
     }

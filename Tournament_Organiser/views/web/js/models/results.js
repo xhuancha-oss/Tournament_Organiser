@@ -49,3 +49,15 @@ export function eliminationPlacements(matches, champion) {
   if (!final?.scores || ![final.home, final.away].includes(champion)) return null;
   return { champion, runner_up: final.home === champion ? final.away : final.home };
 }
+
+export function standingsLeaders(standings) {
+  return standings.final ? standings.rows.filter(player => player.rank === 1).map(player => player.name) : [];
+}
+
+export function csvRows(rows) {
+  return rows.map(row => row.map(value => {
+    const text = String(value ?? '');
+    const safe = typeof value === 'string' && /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  }).join(',')).join('\r\n');
+}

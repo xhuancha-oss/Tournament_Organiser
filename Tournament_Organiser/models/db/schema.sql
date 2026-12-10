@@ -44,3 +44,16 @@ CREATE TABLE IF NOT EXISTS tournament_branding (
     entry_type TEXT NOT NULL CHECK (entry_type IN ('individual', 'team')),
     logo TEXT NOT NULL DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS tournament_creation_requests (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    request_key TEXT NOT NULL,
+    payload_hash TEXT NOT NULL,
+    tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+    PRIMARY KEY (account_id, request_key)
+);
+
+CREATE TABLE IF NOT EXISTS tournament_archives (
+    tournament_id INTEGER PRIMARY KEY REFERENCES tournaments(id) ON DELETE CASCADE,
+    archived_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);

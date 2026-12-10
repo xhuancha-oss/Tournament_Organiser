@@ -1,6 +1,6 @@
 import { config } from '../../config.js';
 import { fixtureLabel, missingRoundRobinFixtures, pairKey, updateEntry } from '../../models/fixtures.js';
-import { toLocalInput } from '../../models/local-time.js';
+import { localTimeIssue, toLocalInput } from '../../models/local-time.js';
 import { guideField, rejectField } from '../input-validation.js';
 import { actions, button, content, element, field, formWithSubmit, link, message, table } from '../components.js';
 import { fixtureCodes, matchName, matchTimeText, orderedFixtures, scoreLink } from './common.js';
@@ -10,8 +10,13 @@ function guideMatchTime(input, tournament) {
 }
 
 function plannedTime(input, previous, tournament) {
-  if (input.value === toLocalInput(previous)) return previous;
+  if (previous.endsWith('Z') && input.value === toLocalInput(previous)) return previous;
   if (!input.value) return '';
+  const problem = localTimeIssue(input.value);
+  if (problem) {
+    rejectField(input, problem);
+    return null;
+  }
   const date = new Date(input.value);
   const start = new Date(tournament.start_time);
   const end = new Date(tournament.end_time);
@@ -28,12 +33,46 @@ function plannedTime(input, previous, tournament) {
   return date.toISOString().replace('.000Z', 'Z');
 }
 
+function scheduleFields(form, tournament, match, label = 'Match date and time (optional)') {
+  const time = field(form, label, element('input', '', { type: 'datetime-local' }));
+  time.value = toLocalInput(match?.starts_at ?? '');
+  guideMatchTime(time, tournament);
+  const venue = field(form, 'Venue (optional)', element('input', '', { type: 'text', maxlength: '80' }));
+  venue.value = match?.venue ?? '';
+  const duration = field(form, 'Duration in minutes (optional)', element('input', '', {
+    type: 'number', min: '1', max: '1440', step: '1',
+  }), 'Enter 1–1440 minutes to check overlapping match times.');
+  duration.value = match?.duration_minutes ?? '';
+  return { time, value() {
+    const starts_at = plannedTime(time, match?.starts_at ?? '', tournament);
+    if (starts_at === null) return null;
+    const minutes = duration.value ? Number(duration.value) : null;
+    if (minutes !== null && (minutes < 1 || minutes > 1440)) {
+      rejectField(duration, 'Enter a duration from 1 to 1440 minutes.');
+      return null;
+    }
+    return { starts_at, venue: venue.value.trim(), duration_minutes: minutes };
+  } };
+}
+
+function timingText(match) {
+  return [matchTimeText(match), match.venue, match.duration_minutes ? `${match.duration_minutes} min` : '']
+    .filter(Boolean).join(' · ');
+}
+
 export function schedule(tournament, workspace, save) {
   actions(content, link('View matches', 'bracket', tournament.id));
 
   const { players, matches } = workspace;
   const participant = tournament.entry_type === 'team' ? 'team' : 'player';
   if (workspace.bracket) return generatedBracket(tournament, workspace, save);
+  if (tournament.format === 'match_series') {
+    table(['Match', 'Participants', 'Round', 'Schedule', 'Actions'], orderedFixtures(tournament, matches).map(entry => {
+      const { match } = entry;
+      return [fixtureLabel(entry), matchName(match), match.round, timingText(match), matchTimeActions(tournament, workspace, entry, save)];
+    }));
+    return;
+  }
   if (workspace.check_in?.enabled && workspace.check_in.players.length < players.length) {
     content.append(element('p',
       `${workspace.check_in.players.length} of ${players.length} checked in. Scheduling uses the full saved roster.`,
@@ -51,14 +90,12 @@ export function schedule(tournament, workspace, save) {
       confirmSeeds(players, () => save({ bracket: { entries: {} } },
         'Bracket generated. Registration is closed.', { nextView: 'bracket' }));
     }, ''));
-    if (tournament.format === 'double_elimination') {
-      content.append(element('p', 'Generate the bracket to route first losses into the lower bracket and eliminate participants after a second loss.'));
-      return;
-    }
+    content.append(element('p', 'Generate the bracket first, then edit match times and venues.'));
+    return;
   }
   content.append(element('p', circular
     ? 'Generate one match per pair, or add matches individually. Set a date and time to place a match in the schedule.'
-    : 'For automatic advancement, generate a seeded bracket before adding any manual matches. With a manual schedule, add later matches once the participants qualify.'));
+    : 'For an existing manual elimination, mark the final and record each result. New elimination events use a seeded bracket.'));
   if (circular) {
     actions(content, button('Generate round robin', () => {
       const generated = missingRoundRobinFixtures(players, matches);
@@ -78,11 +115,12 @@ export function schedule(tournament, workspace, save) {
         rejectField(away, `Choose a different ${participant} from the first selection.`);
         return;
       }
-      const planned = plannedTime(startsAt, match?.starts_at ?? '', tournament);
-      if (planned === null) return;
+      const planned = timing.value();
+      if (!planned) return;
       const updated = {
+        ...match, ...planned,
         home: home.value, away: away.value, round: circular ? match?.round ?? '' : round.value.trim(),
-        starts_at: planned, scores: match?.scores ?? null,
+        scores: match?.scores ?? null,
       };
       const pair = pairKey(updated.home, updated.away);
       if (circular && (!match || pair !== pairKey(match.home, match.away)) &&
@@ -111,26 +149,30 @@ export function schedule(tournament, workspace, save) {
       round.value = match?.round ?? '';
       guideField(round, { hint: 'Optional. Up to 80 characters, for example Semi-finals. Use the same label for matches in the same round.' });
     }
-    const startsAt = field(form, 'Match date and time (optional)', element('input', '', { type: 'datetime-local' }));
-    startsAt.value = toLocalInput(match?.starts_at ?? '');
-    guideMatchTime(startsAt, tournament);
+    const timing = scheduleFields(form, tournament, match);
     actions(form, submit, ...(match ? [button('Cancel', () => showForm())] : []));
-    if (match) (round ?? startsAt).focus();
+    if (match) (round ?? timing.time).focus();
   }
 
   if (matches.length) {
-    const headers = ['Match', 'Participants', ...(circular ? [] : ['Round']), 'Local time', 'Actions'];
+    const headers = ['Match', 'Participants', ...(circular ? [] : ['Round']), 'Schedule', 'Actions'];
     table(headers, orderedFixtures(tournament, matches).map(fixture => {
       const { match, index } = fixture;
       const controls = element('div');
-      controls.append(scoreLink(tournament.id, index, match, 'schedule'));
+      controls.append(scoreLink(tournament.id, match, 'schedule'));
       controls.append(button('Edit', () => showForm(index)));
+      if (tournament.format === 'single_elimination' && config.mode === 'api' && !match.final) {
+        controls.append(button('Mark as final', () => {
+          save({ matches: matches.map((item, position) => ({ ...item, final: position === index })) }, 'Final match saved.');
+        }));
+      }
       controls.append(button('Remove', () => {
         if (window.confirm(`Remove ${matchName(match)}${match.scores ? ' and its recorded score' : ''}?`)) {
           save({ matches: matches.filter((_, position) => position !== index) }, 'Match removed.');
         }
       }));
-      const row = [fixtureLabel(fixture), matchName(match), ...(circular ? [] : [match.round || '—']), matchTimeText(match), controls];
+      const row = [fixtureLabel(fixture), matchName(match), ...(circular ? [] : [match.final ? 'Final' : match.round || '—']),
+        timingText(match), controls];
       row.matchIndex = index;
       return row;
     }));
@@ -161,33 +203,42 @@ function generatedBracket(tournament, workspace, save) {
   content.append(element('p', tournament.format === 'double_elimination'
     ? 'Wins advance through the bracket. The first loss sends the losing side to the lower bracket.'
     : 'Winners advance when scores are saved. The first line of the roster is seed 1.'));
+  if (!games.some(match => match.scores)) {
+    actions(content, button('Reset bracket', () => {
+      if (window.confirm('Remove this bracket and its scheduled match times? The roster and seeds can be edited afterwards.')) {
+        save({ bracket: null }, 'Bracket reset. You can edit the roster and seeds.', { nextView: 'players' });
+      }
+    }));
+  }
   if (champion) content.append(element('h2', `Champion: ${champion}`));
   const ordered = orderedFixtures(tournament, games);
   const codes = fixtureCodes(ordered);
-  table(['Match', 'Round', 'Participants', 'Local time', 'Actions'], ordered.map(entry => {
-    const row = [fixtureLabel(entry), entry.match.round, matchName(entry.match, codes), matchTimeText(entry.match),
-      generatedGameActions(tournament, workspace, entry, save)];
+  table(['Match', 'Round', 'Participants', 'Schedule', 'Actions'], ordered.map(entry => {
+    const row = [fixtureLabel(entry), entry.match.round, matchName(entry.match, codes), timingText(entry.match),
+      matchTimeActions(tournament, workspace, entry, save)];
     row.matchIndex = entry.index;
     return row;
   }));
   actions(content, link('Enter scores', 'scores', tournament.id));
 }
 
-function generatedGameActions(tournament, workspace, entry, save) {
+function matchTimeActions(tournament, workspace, entry, save) {
   const { match, index } = entry;
   const controls = element('div');
-  if (match.home && match.away) controls.append(scoreLink(tournament.id, index, match, 'schedule'));
-  controls.append(button('Edit time', () => {
+  if (match.home && match.away) controls.append(scoreLink(tournament.id, match, 'schedule'));
+  controls.append(button('Edit schedule', () => {
     content.querySelector('form')?.remove();
-    const { form, submit } = formWithSubmit('Save time', () => {
-      const planned = plannedTime(time, match.starts_at, tournament);
-      if (planned !== null) save(updateEntry(workspace, match, { starts_at: planned }), 'Match time saved.');
+    const { form, submit } = formWithSubmit('Save schedule', () => {
+      const planned = timing.value();
+      if (!planned) return;
+      const changes = workspace.bracket ? updateEntry(workspace, match, planned) : {
+        matches: workspace.matches.map((fixture, position) => position === index ? { ...fixture, ...planned } : fixture),
+      };
+      save(changes, 'Match schedule saved.');
     });
-    const time = field(form, `${fixtureLabel(entry)} local match time`, element('input', '', { type: 'datetime-local' }));
-    time.value = toLocalInput(match.starts_at);
-    guideMatchTime(time, tournament);
+    const timing = scheduleFields(form, tournament, match, fixtureLabel(entry) + ' local match time');
     actions(form, submit);
-    time.focus();
+    timing.time.focus();
   }));
   return controls;
 }

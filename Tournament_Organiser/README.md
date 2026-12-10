@@ -1,58 +1,45 @@
 # Tournament Organiser
 
-A local tournament manager with a browser interface and a Flask/SQLite backend.
+Run individual and team tournaments in your browser with a local Flask server and SQLite.
 
-From the project root, install the backend requirements once and start it:
+## Install and start
 
-```sh
-python3 -m pip install -r requirements.txt
-python3 -m server.run
+Install Python 3.11 or later. Extract the ZIP and open a terminal in the folder containing `requirements.txt`.
+
+### macOS
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m server.run
 ```
 
-Open [Tournament Organiser](http://127.0.0.1:5000/). On later runs, use
-`python3 -m server.run` from the project root.
+### Windows PowerShell
 
-Create an event, configure participants and seeds, track attendance, generate
-the schedule, enter scores and review or export results. The **Players** page also lets
-you publish a local event page with optional name-based sign-up.
-
-The Flask application stores its data in `var/tournaments.db` and is designed
-for use in a trusted local environment.
-Open **My account** to register or sign in. New tournaments created while
-signed in appear under **My tournaments**. Accounts also store one unfinished
-creation draft and the sidebar colour and night mode preferences. Earlier
-tournaments stay available under **Earlier shared tournaments**. Sign in and
-choose **Import this browser’s draft** to continue a previously saved local draft.
-
-## MVC structure
-
-| Directory | Responsibility |
-| --- | --- |
-| `models/` | Tournament rules, application services, and SQLite persistence |
-| `controllers/` | Flask API routes, request handling, and session checks |
-| `views/` | HTTP responses and browser assets |
-| `views/web/js/` | Browser models, views, and controllers for the main app |
-| `views/web/legacy/` | Eight-player demo with its own browser models, views, and controllers |
-| `server/` | Configuration, application setup, and the local server entry point |
-| `tests/` | Backend, frontend, and legacy demo tests |
-
-The original eight-player demo is available at
-[Legacy Tournament Organiser](http://127.0.0.1:5000/legacy/). It uses browser storage.
-For static-only runs, use `npm start` for the main frontend or
-`npm run start:legacy` for the legacy demo.
-
-## Tests
-
-Install pytest for backend tests. The browser tests require Node.js 22 or later.
-
-```sh
-python3 -m pip install pytest
-python3 -m pytest
-npm test
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m server.run
 ```
 
-## Documentation
+Keep the terminal open and visit [http://127.0.0.1:5000/](http://127.0.0.1:5000/). On later runs, use the last command for your platform. The server creates `var/tournaments.db` on first launch.
 
-- [Backend setup, organiser workflow and API](docs/backend.md)
-- [Frontend and browser-only mode](docs/frontend.md)
-- [Legacy eight-player demo](docs/legacy.md)
+## First organiser account
+
+1. In the sidebar, select **My account → Create account**.
+2. Enter a username with 3–32 English letters, digits or underscores and a password with 8–128 characters. Submitting the form signs you in.
+3. Select **Create tournament**. After saving, choose **Add participants** to set up the roster, then use **Matches**, **Scores** and **Results**.
+
+Use **My account → Sign in** for an existing account. Creating a tournament, editing details and recording scores require an organiser session. A published event page can be viewed by visitors.
+
+## Find and edit tournaments
+
+In **Tournaments**, select an event name to open its overview. Search by name, filter by status, format or start date, and sort by start time. **Clear filters** clears all filters and restores the default order. Use **Edit details** to change the name and description. Dates are editable until matches are scheduled.
+
+New elimination events use generated brackets. In **Manage schedule**, a bracket can be reset before any score is recorded. Times, venues and expected durations can also be set here. The first saved round-robin score locks the roster.
+
+Use **Save registration settings** on the Players page to publish the event, set a deadline and set capacity. Registration closes by the event end. **Results** offers JSON and CSV exports and a print layout.
+
+If you started a draft before signing in, use **Continue browser draft** on the create page. Draft times display in the device's local zone and preserve the same scheduled instants.
+
+[Backend and API](docs/backend.md) · [Frontend](docs/frontend.md) · [Legacy demo](docs/legacy.md)

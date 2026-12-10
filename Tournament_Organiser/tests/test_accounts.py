@@ -11,7 +11,7 @@ def test_account_sessions_drafts_preferences_and_tournament_access(app, settings
     assert guest.get("/api/account/tournaments").status_code == 401
     assert guest.post("/api/tournaments", json={**event, "for_account": True}).status_code == 401
     assert guest.post("/api/tournaments", json=event).status_code == 401
-    shared = app.extensions["tournament_service"].create(event).to_dict()
+    historical = app.extensions["tournament_service"].create(event)
     response = alice.post("/api/account/register", json=credentials)
     assert response.status_code == 201
     assert "HttpOnly" in response.headers["Set-Cookie"]
@@ -29,13 +29,14 @@ def test_account_sessions_drafts_preferences_and_tournament_access(app, settings
                      headers={"Origin": "https://other.example"}).status_code == 403
     owned = alice.post("/api/tournaments", json={**event, "for_account": True}).json
     assert [item["id"] for item in alice.get("/api/account/tournaments").json["tournaments"]] == [owned["id"]]
-    assert [item["id"] for item in alice.get("/api/account/tournaments").json["shared"]] == [shared["id"]]
+    assert alice.get("/api/account/tournaments").json["shared"] == []
     old_id = alice.get("/api/account").json["account"]["id"]
     assert bob.put("/api/account/draft", json={"draft": original, "account_id": old_id}).status_code == 409
     assert bob.post("/api/tournaments", json={**event, "for_account": True, "account_id": old_id}).status_code == 409
     assert bob.get("/api/account").json["draft"] is None
     assert bob.get("/api/account/tournaments").json["tournaments"] == []
-    assert [item["id"] for item in bob.get("/api/tournaments").json["tournaments"]] == [shared["id"]]
+    assert bob.get("/api/tournaments").json["tournaments"] == []
+    assert bob.get(f"/api/tournaments/{historical.id}").status_code == 404
     path = f"/api/tournaments/{owned['id']}/workspace"
     assert bob.get(path).status_code == 404
     assert bob.put(path, json={}).status_code == 404
@@ -52,25 +53,35 @@ def test_account_sessions_drafts_preferences_and_tournament_access(app, settings
     assert alice.put("/api/account/draft", json={"draft": None}).status_code == 200
     assert alice.get("/api/account").json["draft"] is None
 
-def test_guests_cannot_edit_or_remove_scores_even_for_shared_tournaments(app, organiser):
+def test_historical_tournament_remains_private_until_assigned_or_published(app, organiser, settings):
+    from server.assign_legacy_owner import assign_owner
+
     guest = app.test_client()
-    service = app.extensions["tournament_service"]
-    tournament = service.create({
-        "name": "Earlier shared cup", "format": "round_robin",
-        "start_time": "2026-11-14T00:00:00Z", "end_time": "2026-11-15T00:00:00Z",
+    tournament = app.extensions["tournament_service"].create({
+        "name": "Earlier cup", "format": "round_robin",
+        "start_time": "2099-11-14T00:00:00Z", "end_time": "2099-11-15T00:00:00Z",
     })
-    path = f"/api/tournaments/{tournament.id}/workspace"
-    match = {"home": "Alex", "away": "Bai", "scores": [11, 7]}
-    original = organiser.put(path, json={
-        "version": 0, "players": ["Alex", "Bai"], "matches": [match],
-    }).json
-    assert guest.get(path).json == original
-    for matches in ([{**match, "scores": [7, 11]}], [{**match, "scores": None}], []):
-        assert guest.put(path, json={**original, "matches": matches}).status_code == 401
-    assert organiser.put(path, json={**original, "account_id": -1}).status_code == 409
-    assert organiser.post("/api/account/logout").status_code == 200
-    assert organiser.put(path, json=original).status_code == 401
-    assert guest.get(path).json == original
+    path = f"/api/tournaments/{tournament.id}"
+    public = f"/api/public/tournaments/{tournament.id}"
+    app.extensions["tournament_repository"].save_workspace(tournament.id, {
+        "version": 0, "players": ["Alex"], "matches": [], "check_in": {"enabled": True, "players": ["Alex"]},
+        "registration": {"published": True, "open": True},
+    }, (tournament.start_time, tournament.end_time))
+    assert guest.get(path + "/workspace").status_code == 404
+    assert organiser.get(path + "/workspace").status_code == 404
+    assert organiser.put(path + "/workspace", json={}).status_code == 404
+    assert organiser.put(path + "/details", json={"name": "Changed"}).status_code == 404
+    assert organiser.put(path + "/archive", json={"archived": True}).status_code == 404
+    assert guest.put(path + "/workspace", json={}).status_code == 401
+    published = guest.get(public).json
+    assert published["players"] == ["Alex"] and "check_in" not in published
+    assert published["registration_open"] is False
+    assert guest.post(public + "/register", json={"name": "Bai"}).status_code == 409
+
+    assign_owner(settings.db_path, tournament.id, "TestOrganiser")
+    assert organiser.get(path + "/workspace").json["check_in"]["players"] == ["Alex"]
+    assert guest.get(path + "/workspace").status_code == 404
+    assert guest.get(public).json["registration_open"] is True
 
 
 def test_account_errors_identify_fields_and_duplicate_username(organiser, app):

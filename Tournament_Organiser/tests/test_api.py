@@ -85,10 +85,11 @@ def test_unknown_route_still_returns_json(client):
     assert response.get_json()["message"] == "The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again."
 
 
-def test_local_frontend_can_call_the_api(client):
-    response = client.get("/api/tournaments")
+def test_api_responses_do_not_allow_arbitrary_origins(client):
+    response = client.get("/api/tournaments", headers={"Origin": "https://untrusted.example"})
 
-    assert response.headers["Access-Control-Allow-Origin"] == "*"
+    assert response.status_code == 200
+    assert "Access-Control-Allow-Origin" not in response.headers
 
 
 def test_home_serves_the_tournament_creation_page_and_assets(client):
@@ -133,12 +134,13 @@ def test_existing_tournament_workspace_saves_roster_matches_and_scores(organiser
 
     match = {
         "home": "Alex", "away": "Bai", "round": "Round 1",
-        "starts_at": "2026-11-20T09:30", "scores": [2, 2],
+        "starts_at": "2026-11-20T01:30:00Z", "scores": [2, 2],
     }
     workspace = {"version": 0, "players": ["Alex", "Bai"], "matches": [match]}
     response = client.put(path, json=workspace)
     assert response.status_code == 200
-    saved = {**workspace, "version": 1}
+    match = {**match, "id": response.get_json()["matches"][0]["id"]}
+    saved = {**workspace, "version": 1, "matches": [match], "roster_locked": True}
     assert response.get_json() == saved
     assert client.get(path).get_json() == saved
     assert client.put(path, json=workspace).status_code == 409

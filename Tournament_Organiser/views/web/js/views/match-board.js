@@ -1,4 +1,4 @@
-import { participantAvatar } from './participant-avatar.js';
+import { sideAvatars } from './participant-avatar.js';
 import { fixtureLabel, fixtureOrder } from '../models/fixtures.js';
 
 function node(tag, className, text = '') {
@@ -37,7 +37,7 @@ export function renderMatchBoard(parent, matches, { generated, roundRobin, name,
   const fixtures = fixtureOrder(matches, roundRobin, localTime);
   const codes = new Map(fixtures.filter(({ match }) => match.id).map(fixture => [fixture.match.id, fixtureLabel(fixture)]));
   for (const fixture of fixtures) {
-    const round = fixture.group || (roundRobin ? 'Date to be scheduled' : 'Unassigned round');
+    const round = (fixture.match.lineups ? 'Match series' : fixture.group) || (roundRobin ? 'Date to be scheduled' : 'Unassigned round');
     if (!rounds.has(round)) rounds.set(round, []);
     rounds.get(round).push(fixture);
   }
@@ -77,7 +77,7 @@ export function renderMatchBoard(parent, matches, { generated, roundRobin, name,
       const fixture = node('div', 'board-fixture');
       fixture.dataset.matchIndex = index;
       const card = node(matchHref ? 'a' : 'div', 'board-match');
-      if (matchHref) card.href = matchHref(index);
+      if (matchHref) card.href = matchHref(match);
       const metadata = node('div', 'board-match-meta');
       const sides = [[match.home, match.home_label], [match.away, match.away_label]];
       for (const [side, [player, sourceLabel]] of sides.entries()) {
@@ -89,7 +89,7 @@ export function renderMatchBoard(parent, matches, { generated, roundRobin, name,
         const label = (seed && previewNames[Number(seed) - 1]) || player || placeholder || 'Participant TBD';
         const row = node('span', 'board-player');
         if (!player || seed) row.classList.add('board-player-pending');
-        const avatar = participantAvatar(seed ? null : player, seeds.get(player), teams?.[player]?.logo);
+        const avatar = sideAvatars(seed ? null : player, seeds.get(player), (match.lineups ?? teams)?.[player]);
         if (seed) avatar.textContent = seed;
         const playerName = node('span', 'board-player-name', label);
         playerName.title = label;
@@ -111,7 +111,7 @@ export function renderMatchBoard(parent, matches, { generated, roundRobin, name,
       statusText.title = status;
       metadata.append(
         node('span', 'board-match-number', fixtureLabel({ number })),
-        node('span', 'board-match-time', match.conditional ? 'If the lower bracket wins the grand final' : timeLabel || 'Time TBD'),
+        node('span', 'board-match-time', match.conditional ? 'If the lower bracket wins the grand final' : timeLabel || (match.lineups ? match.round : 'Time TBD')),
         statusText,
       );
       card.prepend(metadata);

@@ -8,7 +8,7 @@ LOGO = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw"
 
 
 def test_team_event_branding_and_lineups_survive_public_registration_and_scoring(organiser, app):
-    result = organiser.post("/api/tournaments", json=payload(entry_type="team", logo=LOGO))
+    result = organiser.post("/api/tournaments", json=payload(entry_type="team", logo=LOGO, end_time="2099-11-20T10:00:00Z"))
     assert result.status_code == 201
     event = result.json
     assert (event["entry_type"], event["logo"]) == ("team", LOGO)

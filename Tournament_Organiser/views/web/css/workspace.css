@@ -26,9 +26,29 @@
 
 .tournament-filters {
   display: grid;
+  align-items: start;
   gap: 12px;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  max-width: 620px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  max-width: 740px;
+}
+
+.tournament-filters > button {
+  align-self: start;
+  margin-top: 25px;
+  min-height: 40px;
+}
+
+.tournament-name-link {
+  color: var(--ink);
+  width: fit-content;
+  text-underline-offset: 3px;
+}
+
+.tournament-filter-empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .tournament-filters .field {
@@ -107,6 +127,16 @@
 }
 
 @media (max-width: 720px) {
+  .tournament-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .tournament-filters > button {
+    justify-self: start;
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
   .workspace-table {
     overflow: visible;
   }
@@ -182,4 +212,62 @@ input[aria-invalid="true"],
 select[aria-invalid="true"],
 textarea[aria-invalid="true"] {
   border-color: var(--err) !important;
+}
+
+.matches-nav [aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.print-event-title {
+  display: none;
+}
+
+@media print {
+  body:has(.printable-results) {
+    background: #fff;
+    color: #111;
+  }
+
+  body:has(.printable-results) :is(.sidebar, .topbar, .foot, .page-head, #tournament-picker,
+    #workspace-notice, #workspace-error, #workspace-content > :not(.printable-results)) {
+    display: none !important;
+  }
+
+  body:has(.printable-results) :is(.app, .app-main, .page, #management-view > .card) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    min-height: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .print-event-title {
+    display: block;
+    margin-bottom: 1em;
+    font-size: 20pt;
+  }
+
+  .printable-results :is(p, th, td) {
+    color: #111;
+    background: transparent;
+  }
+
+  .printable-results .workspace-table {
+    display: block;
+    overflow: visible;
+  }
+
+  .printable-results table { display: table; }
+  .printable-results thead { display: table-header-group; }
+  .printable-results tbody { display: table-row-group; }
+  .printable-results tr { display: table-row; break-inside: avoid; }
+  .printable-results :is(th, td) { display: table-cell; }
+  .printable-results td::before { display: none; }
+  .printable-results [data-label="Action"] { display: none; }
+  .printable-results .workspace-table:has([data-label="Action"]) th:last-child { display: none; }
 }

@@ -5,7 +5,7 @@ Pure Python: no database, HTTP or framework imports live here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Mapping, Optional
@@ -17,6 +17,7 @@ MAX_NAME_LENGTH = 80
 MAX_DESCRIPTION_LENGTH = 1000
 DEFAULT_STATUS = "upcoming"
 INVALID_PAYLOAD_MESSAGE = "Tournament information is incomplete or invalid."
+DETAIL_FIELDS = ("name", "description", "start_time", "end_time")
 
 
 class Format(str, Enum):
@@ -25,6 +26,7 @@ class Format(str, Enum):
     SINGLE_ELIMINATION = "single_elimination"
     DOUBLE_ELIMINATION = "double_elimination"
     ROUND_ROBIN = "round_robin"
+    MATCH_SERIES = "match_series"
 
 
 FORMAT_VALUES = frozenset(item.value for item in Format)
@@ -51,6 +53,40 @@ def _parse_timestamp(value: Any, field: str, errors: dict[str, str]) -> Optional
     return None
 
 
+def _validate_details(payload, errors, validate_times=True):
+    name = payload.get("name")
+    if not isinstance(name, str) or not name.strip():
+        errors["name"] = "Enter a tournament name."
+    else:
+        name = name.strip()
+        if len(name) > MAX_NAME_LENGTH:
+            errors["name"] = "Tournament name cannot exceed 80 characters."
+
+    start, end = payload.get("start_time"), payload.get("end_time")
+    if validate_times:
+        start = _parse_timestamp(start, "start_time", errors)
+        end = _parse_timestamp(end, "end_time", errors)
+        if start is not None and end is not None and end <= start:
+            errors["end_time"] = "End time must be later than start time."
+        start = format_timestamp(start) if start is not None else None
+        end = format_timestamp(end) if end is not None else None
+
+    description = payload.get("description")
+    if description is None:
+        description = ""
+    if not isinstance(description, str):
+        errors["description"] = "Tournament description must be text."
+    else:
+        description = description.strip()
+        if len(description) > MAX_DESCRIPTION_LENGTH:
+            errors["description"] = "Tournament description cannot exceed 1000 characters."
+
+    return {
+        "name": name, "description": description,
+        "start_time": start, "end_time": end,
+    }
+
+
 @dataclass(frozen=True)
 class Tournament:
     """A tournament as stored by the manager.
@@ -75,33 +111,11 @@ class Tournament:
         """Build a new tournament, raising ValidationError with field errors."""
 
         errors: dict[str, str] = {}
-
-        name = payload.get("name")
-        if not isinstance(name, str) or not name.strip():
-            errors["name"] = "Enter a tournament name."
-        else:
-            name = name.strip()
-            if len(name) > MAX_NAME_LENGTH:
-                errors["name"] = "Tournament name cannot exceed 80 characters."
-
-        start = _parse_timestamp(payload.get("start_time"), "start_time", errors)
-        end = _parse_timestamp(payload.get("end_time"), "end_time", errors)
-        if start is not None and end is not None and end <= start:
-            errors["end_time"] = "End time must be later than start time."
+        details = _validate_details(payload, errors)
 
         tournament_format = payload.get("format")
         if not isinstance(tournament_format, str) or tournament_format not in FORMAT_VALUES:
             errors["format"] = "Choose a valid tournament format."
-
-        description = payload.get("description")
-        if description is None:
-            description = ""
-        if not isinstance(description, str):
-            errors["description"] = "Tournament description must be text."
-        else:
-            description = description.strip()
-            if len(description) > MAX_DESCRIPTION_LENGTH:
-                errors["description"] = "Tournament description cannot exceed 1000 characters."
 
         entry_type = payload.get("entry_type", "individual")
         logo = payload.get("logo")
@@ -116,16 +130,25 @@ class Tournament:
 
         return cls(
             id=None,
-            name=name,
-            start_time=format_timestamp(start),
-            end_time=format_timestamp(end),
             format=tournament_format,
-            description=description,
             status=DEFAULT_STATUS,
             created_at="",
             entry_type=entry_type,
             logo=logo or "",
+            **details,
         )
+
+    def with_details(self, changes):
+        if not changes or changes.keys() - set(DETAIL_FIELDS):
+            raise ValidationError("Provide only a name, description, start time or end time.")
+        errors = {}
+        current = {field: getattr(self, field) for field in DETAIL_FIELDS}
+        details = _validate_details(
+            {**current, **changes}, errors, validate_times="start_time" in changes or "end_time" in changes,
+        )
+        if errors:
+            raise ValidationError(INVALID_PAYLOAD_MESSAGE, errors)
+        return replace(self, **details)
 
     def to_dict(self) -> dict[str, Any]:
         return {

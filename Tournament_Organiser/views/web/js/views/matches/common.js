@@ -1,4 +1,4 @@
-import { fixtureLabel, fixtureOrder } from '../../models/fixtures.js';
+import { fixtureKey, fixtureLabel, fixtureOrder } from '../../models/fixtures.js';
 import { toLocalInput } from '../../models/local-time.js';
 import { canManage } from '../../models/account.js';
 import { fixtureRoute } from '../../controllers/navigation.js';
@@ -29,10 +29,10 @@ export function matchTimeText(match) {
   return toLocalInput(match.starts_at ?? '').replace('T', ' ') || '—';
 }
 
-export function scoreLink(id, index, match, origin) {
-  const label = !canManage() || !match.home || !match.away ? 'View match' : match.scores ? 'Edit score' : 'Record score';
+export function scoreLink(id, match, origin, archived = false) {
+  const label = archived || !canManage() || !match.home || !match.away ? 'View match' : match.scores ? 'Edit score' : 'Record score';
   const entry = link(label, 'scores', id);
-  entry.href = fixtureRoute(index, id, origin);
+  entry.href = fixtureRoute(fixtureKey(match), id, origin);
   entry.classList.add('btn-ghost');
   return entry;
 }

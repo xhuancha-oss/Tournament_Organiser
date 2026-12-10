@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { toLocalInput } from '../models/local-time.js';
 import { validateUniqueNames } from './input-validation.js';
 import { logoBadge } from './branding.js';
 import { teamEditor } from './team-editor.js';
@@ -6,13 +7,17 @@ import { rosterBracketPreview } from './roster-bracket-preview.js';
 import { content, actions, button, element, field, formWithSubmit, link, message, table } from './components.js';
 
 export function roster(tournament, workspace, save, onLeave) {
-  if (workspace.bracket) {
-    content.append(element('p', 'The participant list and seed order are locked. You can still update attendance.'));
+  const locked = workspace.bracket || workspace.roster_locked ||
+    (tournament.format === 'round_robin' && workspace.matches.some(match => match.scores));
+  if (locked) {
+    content.append(element('p', workspace.bracket
+      ? 'The participant list and seed order are locked. Before scores are saved, you can reset the bracket in Manage schedule.'
+      : 'The round robin roster is locked after the first saved score. Attendance remains editable.'));
     actions(content, link('View matches', 'bracket', tournament.id));
   }
   let list = participantList(tournament, workspace, save);
   content.append(list);
-  if (!workspace.bracket) {
+  if (!locked) {
     const editor = element('details', '', { class: 'workspace-section' });
     editor.open = !workspace.players.length;
     editor.append(element('summary', tournament.entry_type === 'team' ? 'Edit teams, members and seeds' : 'Edit participants and seeds'));
@@ -77,7 +82,7 @@ function participantList(tournament, workspace, save) {
 function rosterForm(tournament, workspace, save, parent, refreshList, onLeave) {
   const teamEvent = tournament.entry_type === 'team';
   const participant = teamEvent ? 'Team' : 'Player';
-  const canGenerateBracket = config.mode === 'api' && tournament.format !== 'round_robin' && !workspace.matches.length;
+  const canGenerateBracket = config.mode === 'api' && ['single_elimination', 'double_elimination'].includes(tournament.format) && !workspace.matches.length;
   const entries = [];
   const { form, submit } = formWithSubmit(teamEvent ? 'Save teams' : 'Save players', async event => {
     const active = entries.slice(0, Number(count.value));
@@ -87,7 +92,10 @@ function rosterForm(tournament, workspace, save, parent, refreshList, onLeave) {
       return;
     }
     if (!validateUniqueNames(active.map(entry => entry.name), `${participant} name`)) return;
-    if (workspace.matches.some(match => !players.includes(match.home) || !players.includes(match.away))) {
+    const usedPlayers = workspace.matches.flatMap(match => tournament.format === 'match_series'
+      ? Object.values(match.lineups ?? {}).flatMap(lineup => lineup.members.map(member => member.name))
+      : [match.home, match.away]);
+    if (usedPlayers.some(name => !players.includes(name))) {
       message('workspace-error', `Remove the matches using those ${participant.toLowerCase()}s before removing or renaming them.`);
       return;
     }
@@ -201,33 +209,50 @@ function showSaveConfirmation(notice, trigger) {
 }
 
 function registrationSettings(tournament, workspace, save) {
-  const locked = Boolean(workspace.bracket) || workspace.matches.some(match => match.scores);
-  const current = workspace.registration ?? {};
+  const locked = Boolean(workspace.bracket) || workspace.roster_locked || workspace.matches.some(match => match.scores);
+  let current = workspace.registration ?? {};
   const panel = element('section', '', { class: 'workspace-section' });
   panel.append(element('h2', 'Participant registration and event page'));
   const form = element('form', '', { class: 'workspace-form' });
   const published = field(form, 'Show read-only event page', element('input', '', { type: 'checkbox' }));
   const open = field(form, 'Accept entries on the public event page', element('input', '', { type: 'checkbox' }));
-  published.checked = current.published ?? false;
-  open.checked = (current.open ?? false) && !locked && published.checked;
-  open.disabled = locked || !published.checked;
+  const deadline = field(form, 'Registration deadline', element('input', '', { type: 'datetime-local' }),
+    'Optional. Registration closes by the end of the tournament.');
+  const limit = field(form, 'Registration capacity', element('input', '', { type: 'number', min: '1', max: '32', step: '1', required: '' }),
+    'Enter the total number of places, from 1 to 32.');
+  deadline.disabled = limit.disabled = locked;
   published.addEventListener('change', () => {
     open.disabled = !published.checked || locked;
     if (open.disabled) open.checked = false;
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    save({ registration: { published: published.checked, open: open.checked } }, 'Registration settings saved.');
+    const cutoff = deadline.value === toLocalInput(current.deadline ?? '') ? current.deadline ?? '' :
+      deadline.value ? new Date(deadline.value).toISOString().replace('.000Z', 'Z') : '';
+    save({ registration: {
+      published: published.checked, open: open.checked, deadline: cutoff, limit: Number(limit.value),
+    } }, 'Registration settings saved.', { onSaved: () => {
+      current = workspace.registration ?? {};
+      refresh();
+      feedback.textContent = 'Registration settings saved.';
+    } });
   });
   if (locked) form.append(element('p', 'Participant registration is closed for this event.', { class: 'hint' }));
-  const controls = [element('button', 'Save registration settings', { type: 'submit', class: 'btn btn-ghost' })];
-  if (current.published) {
-    const page = link('Open event page', 'public', tournament.id);
-    page.target = '_blank';
-    page.rel = 'noopener';
-    controls.push(page);
+  const page = link('Open event page', 'public', tournament.id);
+  page.target = '_blank';
+  page.rel = 'noopener';
+  const feedback = element('p', '', { role: 'status', class: 'hint' });
+  function refresh() {
+    deadline.value = toLocalInput(current.deadline ?? '');
+    limit.value = current.limit ?? 32;
+    published.checked = current.published ?? false;
+    open.checked = (current.open ?? false) && !locked && published.checked;
+    open.disabled = locked || !published.checked;
+    page.hidden = !published.checked;
   }
-  actions(form, ...controls);
+  refresh();
+  form.append(feedback);
+  actions(form, element('button', 'Save registration settings', { type: 'submit', class: 'btn btn-ghost' }), page);
   panel.append(form);
   content.append(panel);
 }

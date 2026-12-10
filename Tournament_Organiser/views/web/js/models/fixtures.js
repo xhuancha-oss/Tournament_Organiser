@@ -22,23 +22,31 @@ function localOrder(time = '') {
 }
 
 export function fixtureOrder(matches, roundRobin = false, localTime = time => time) {
+  if (matches.some(match => match.lineups)) {
+    return matches.map((match, index) => ({ index, match, group: match.round, number: index + 1 }));
+  }
   const groups = new Map();
   for (const [index, match] of matches.entries()) {
     const round = roundRobin ? localTime(match.starts_at || '').slice(0, 10) : match.round || '';
     if (!groups.has(round)) groups.set(round, []);
     groups.get(round).push({ index, match, group: round });
   }
-  const generated = matches.some(match => match.id);
+  const generated = matches.some(match => match.home_label !== undefined || /^[WLG]/.test(match.id ?? ''));
   const ordered = [...groups];
   if (roundRobin) ordered.sort(([a], [b]) => Number(!a) - Number(!b) || a.localeCompare(b));
   else if (!generated) ordered.sort(([a], [b]) => compareRounds(a, b));
   return ordered.flatMap(([, fixtures]) => generated ? fixtures : fixtures.sort((a, b) =>
+    (roundRobin ? localTime(a.match.starts_at || '').localeCompare(localTime(b.match.starts_at || '')) : 0) ||
     localOrder(a.match.starts_at) - localOrder(b.match.starts_at) || a.index - b.index
   )).map((fixture, position) => ({ ...fixture, number: position + 1 }));
 }
 
 export function fixtureLabel({ number }) {
   return `Match ${number}`;
+}
+
+export function fixtureKey(match) {
+  return match.link_id ?? match.id;
 }
 
 export function pairKey(home, away) {
@@ -66,6 +74,6 @@ export function missingRoundRobinFixtures(players, existing) {
 export function updateEntry(workspace, match, changes) {
   return { bracket: { entries: {
     ...workspace.bracket.entries,
-    [match.id]: { starts_at: match.starts_at, scores: match.scores, ...changes },
+    [match.id]: { ...workspace.bracket.entries[match.id], ...changes },
   } } };
 }

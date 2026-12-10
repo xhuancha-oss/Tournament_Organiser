@@ -9,6 +9,8 @@ The interface uses HTML, CSS and native JavaScript modules.
 For the full app, start Flask using the [backend startup instructions](backend.md#run-locally)
 and open [the tournament creation page](http://127.0.0.1:5000/).
 The page submits to Flask and stores tournaments in SQLite.
+Open **My account → Create account** on first use and sign in before creating
+or managing tournaments.
 Use the sidebar to manage seeded brackets, scores and standings, and use the
 registration settings in **Players** to open the event page and collect names.
 The shared API mode is required for sign-ups and automatic elimination brackets.
@@ -54,6 +56,9 @@ Browser paths below are relative to `views/web/`.
 - `index.html` loads the controllers and the styles in `css/`. Keep frontend source files within 300 lines and split them by responsibility.
 
 After creating a tournament, use **Add participants** to open its roster.
+In **Tournaments**, **Clear filters** resets the name search and status filter.
+**Edit details** changes the tournament name, description and, before matches
+are scheduled, start and end times.
 
 ## Local demo saving
 
@@ -120,3 +125,19 @@ Failure responses use a non-2xx status code and may contain an overall `message`
 ```
 
 The frontend handles non-JSON error responses, HTTP failures, network interruptions, request timeouts and malformed success responses. Uncertain outcomes such as timeouts remind the user to verify whether the tournament was created first; POST requests are never retried automatically.
+
+## Archives, score recovery and printing
+
+Use **Archive** in Tournaments to move an event into **Archived**. Open the
+results from that list, or choose **Restore** to resume editing and sign-ups.
+The published event page stays available.
+
+**Clear score** shows the saved score and any downstream bracket matches.
+Open affected matches from the dialog if their scores must be cleared first.
+If a concurrent edit or connection failure interrupts a score save, choose
+**Compare with saved score** before applying the intended result again. The
+score form keeps its values while you review.
+
+Use **Print results** on the organiser or public results page to open a print
+layout with the event name, results and any standings. The print dialog can
+also save a PDF if the browser or operating system offers that destination.

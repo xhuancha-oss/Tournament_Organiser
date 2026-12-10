@@ -66,3 +66,21 @@ def test_rows_survive_a_new_pool(tmp_path):
     reopened = SQLitePool(db_path, max_size=2)
     reopened.initialize(SCHEMA_PATH)
     assert SqliteTournamentRepository(reopened).get(saved.id) == saved
+
+
+def test_every_connection_enforces_foreign_keys_and_cascades(tmp_path):
+    import sqlite3
+
+    pool = SQLitePool(tmp_path / "constraints.db", max_size=2)
+    pool.initialize(SCHEMA_PATH)
+    saved = SqliteTournamentRepository(pool).add(make_tournament())
+    with pool.connection() as first, pool.connection() as second:
+        for connection in (first, second):
+            assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+            with pytest.raises(sqlite3.IntegrityError):
+                connection.execute("INSERT INTO tournament_archives(tournament_id) VALUES (999)")
+        first.execute("INSERT INTO tournament_archives(tournament_id) VALUES (?)", (saved.id,))
+        second.execute("DELETE FROM tournaments WHERE id = ?", (saved.id,))
+        assert first.execute("SELECT * FROM tournament_archives").fetchall() == []
+        assert first.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert first.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

@@ -6,12 +6,13 @@ from models.domain.bracket import resolve_bracket
 from models.domain.exceptions import ValidationError
 
 
-def event(client, format):
+def event(client, format, **overrides):
     response = client.post("/api/tournaments", json={
         "name": "Campus Open",
         "format": format,
         "start_time": "2026-11-20T01:00:00Z",
         "end_time": "2026-11-20T10:00:00Z",
+        **overrides,
     })
     assert response.status_code == 201
     return response.get_json()["id"]
@@ -44,7 +45,7 @@ def test_elimination_completes_with_byes_and_expected_number_of_losses(count, fo
 def test_public_signup_bracket_advancement_and_results_share_the_same_record(organiser, app):
     client = organiser
     visitor = app.test_client()
-    tournament_id = event(client, "single_elimination")
+    tournament_id = event(client, "single_elimination", end_time="2099-11-20T10:00:00Z")
     workspace = f"/api/tournaments/{tournament_id}/workspace"
     public = f"/api/public/tournaments/{tournament_id}"
     assert client.get(public).status_code == 404

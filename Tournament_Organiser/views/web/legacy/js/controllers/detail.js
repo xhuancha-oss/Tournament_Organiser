@@ -1,6 +1,6 @@
 import {
   ROUND_NAMES, startTournament, validatePlayers, recordScore, winner,
-  isLocked, completedCount, champion, exportText,
+  isLocked, completedCount, champion, exportText, standingsFor,
 } from '../models/tournament.js';
 import {readState, writeState, statusOf} from '../models/store.js';
 import {statusClass, escapeHtml, formatDate, alertInto} from '../views/format.js';
@@ -247,22 +247,6 @@ function bindBracket() {
 }
 
 /* ---------- standings ---------- */
-
-function standingsFor(t) {
-  const rows = new Map(t.players.map(name => [name, {name, played:0, won:0, lost:0}]));
-  t.rounds?.flat().forEach(match => {
-    if (!match.scores) return;
-    const won = winner(match);
-    const lost = match.players[0] === won ? match.players[1] : match.players[0];
-    rows.get(match.players[0]).played += 1;
-    rows.get(match.players[1]).played += 1;
-    rows.get(won).won += 1;
-    rows.get(lost).lost += 1;
-  });
-  const order = new Map(t.players.map((name, i) => [name, i]));
-  return [...rows.values()].sort((a, b) =>
-    b.won - a.won || a.lost - b.lost || order.get(a.name) - order.get(b.name));
-}
 
 function renderStandings() {
   const t = current();

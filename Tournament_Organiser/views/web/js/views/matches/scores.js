@@ -30,7 +30,7 @@ function scoreQueue(tournament, matches) {
       if (filter.value !== 'all' && filter.value !== status) continue;
       const label = { ready: 'Ready', completed: match.scores?.join(' – '), waiting: 'Waiting' }[status];
       const row = [fixtureLabel(fixture), roundRobin ? matchTimeText(match) : match.round || '—', matchName(match, codes), label,
-        scoreLink(tournament.id, index, match, 'scores')];
+        scoreLink(tournament.id, match, 'scores', tournament.archived)];
       row.matchIndex = index;
       rows.push(row);
     }
@@ -42,13 +42,13 @@ function scoreQueue(tournament, matches) {
   showMatches();
 }
 
-export function scores(tournament, workspace, save, { index, detail, origin, showAll }) {
+export function scores(tournament, workspace, save, { matchKey, detail, origin, showAll }) {
   const matches = workspace.bracket?.games ?? workspace.matches;
   if (detail) {
-    matchDetails(tournament, workspace, save, index, matches, origin);
+    matchDetails(tournament, workspace, matchKey, { origin, save });
   } else if (!matches.length) {
     content.append(element('p', 'No matches scheduled yet.'));
-    if (canManage()) actions(content, link('Set up matches', 'schedule', tournament.id));
+    if (canManage() && !tournament.archived) actions(content, link('Set up matches', 'schedule', tournament.id));
   } else {
     if (showAll) scoreFilter = 'all';
     scoreQueue(tournament, matches);

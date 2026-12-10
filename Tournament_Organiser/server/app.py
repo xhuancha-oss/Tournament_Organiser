@@ -44,16 +44,4 @@ def create_app(settings: Optional[Settings] = None) -> Flask:
     app.register_blueprint(tournaments_blueprint)
     register_frontend_routes(app, FRONTEND_DIR)
     register_error_handlers(app)
-    _allow_local_frontend_origins(app)
     return app
-
-
-def _allow_local_frontend_origins(app: Flask) -> None:
-    """The static frontend is served from its own port during development."""
-
-    @app.after_request
-    def add_cors_headers(response):
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Accept"
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
-        return response

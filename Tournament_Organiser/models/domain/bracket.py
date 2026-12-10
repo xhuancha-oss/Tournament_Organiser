@@ -1,6 +1,7 @@
 """Generate elimination games from a fixed seed order and submitted scores."""
 
 from models.domain.exceptions import ValidationError
+from models.domain.fixtures import schedule_fields
 from models.domain.workspace import _score, match_time
 
 
@@ -24,6 +25,7 @@ def resolve_bracket(players, tournament_format, entries, *, preview=False):
         if not isinstance(raw, dict):
             raise ValidationError("Each bracket entry must be an object.")
         starts_at = match_time(raw.get("starts_at", ""))
+        schedule = {key: value for key, value in schedule_fields(raw).items() if value}
         scores = raw.get("scores")
         winner = loser = None
         if scores is not None:
@@ -36,10 +38,10 @@ def resolve_bracket(players, tournament_format, entries, *, preview=False):
         games.append({
             "id": code, "round": label, "home": home, "away": away,
             "home_label": home_label, "away_label": away_label,
-            "starts_at": starts_at, "scores": scores,
+            "starts_at": starts_at, "scores": scores, **schedule,
         })
         used.add(code)
-        outcomes[code] = {"starts_at": starts_at, "scores": scores}
+        outcomes[code] = {"starts_at": starts_at, "scores": scores, **schedule}
         return (winner, f"Winner of {code}"), (loser, f"Loser of {code}")
 
     seeds = [1, 2]

@@ -5,44 +5,54 @@ import { address } from './navigation.js';
 
 export function workspaceSaver(tournament, workspace, { isCurrent, navigate, reload }) {
   let saving = false;
-  return async function save(updates, notice, { nextView = '', returnTo, focusMatch, playerCount, errorAnchor, onSaved } = {}) {
+  let recovery;
+  return async function save(updates, notice, options = {}) {
     if (saving) return;
+    const { nextView, returnTo, focusMatch, playerCount, errorAnchor, onSaved, onConflict, base = workspace } = options;
     saving = true;
-    const buttons = [...content.querySelectorAll('button:not(:disabled)')];
-    buttons.forEach(node => { node.disabled = true; });
+    recovery?.remove();
+    const controls = [...content.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')];
+    controls.forEach(node => { node.disabled = true; });
+    function releaseControls() {
+      for (const control of controls.splice(0)) control.disabled = false;
+    }
     message('workspace-error', '');
     message('workspace-notice', 'Saving…');
     try {
-      const saved = await saveWorkspace(tournament.id, { ...workspace, ...updates }, playerCount, profile.account?.id);
+      const saved = await saveWorkspace(tournament.id, { ...base, ...updates }, playerCount, profile.account?.id);
       if (!isCurrent()) return;
+      Object.assign(workspace, saved);
       if (returnTo || nextView) {
         navigate(returnTo || address(nextView, tournament.id), notice, focusMatch);
       } else if (onSaved) {
-        Object.assign(workspace, saved);
-        buttons.forEach(node => { node.disabled = false; });
-        saving = false;
         message('workspace-notice', '');
+        releaseControls();
         onSaved();
       } else {
         await reload(notice);
       }
     } catch (error) {
-      if (isCurrent()) {
-        message('workspace-notice', '');
-        message('workspace-error', error.message);
-        if (errorAnchor) {
-          errorAnchor.prepend($('workspace-error'));
-          $('workspace-error').scrollIntoView({ block: 'nearest' });
-        }
-        if (error.status === 401) {
-          actions(content, signInLink());
-        } else if (error.status === 409 || error.status === 408) {
-          actions(content, button('Reload tournament', () => reload()));
-        } else {
-          buttons.forEach(node => { node.disabled = false; });
-          saving = false;
-        }
+      if (!isCurrent()) return;
+      message('workspace-notice', '');
+      message('workspace-error', error.message);
+      const errorNode = $('workspace-error');
+      if (errorAnchor) {
+        errorAnchor.prepend(errorNode);
+        errorNode.scrollIntoView({ block: 'nearest' });
       }
+      const review = error.status === 401 ? signInLink()
+        : [0, 408, 409].includes(error.status)
+          ? onConflict?.() ?? button('Reload tournament', () => {
+            if (window.confirm('Reload the latest saved version? Unsaved changes on this page will be lost.')) reload();
+          })
+          : null;
+      if (review) {
+        actions(errorAnchor || content, review);
+        recovery = review.parentElement;
+      }
+    } finally {
+      saving = false;
+      releaseControls();
     }
   };
 }

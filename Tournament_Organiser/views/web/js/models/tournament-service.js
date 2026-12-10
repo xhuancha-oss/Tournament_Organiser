@@ -9,7 +9,7 @@ export class TournamentError extends Error {
 }
 
 // storage and fetchImpl can be injected for team integration and automated tests.
-export async function createTournament(payload, config, { storage, fetchImpl = globalThis.fetch } = {}) {
+export async function createTournament(payload, config, { storage, fetchImpl = globalThis.fetch, requestKey } = {}) {
   if (config.mode === 'local') {
     try {
       storage ??= globalThis.localStorage;
@@ -28,7 +28,8 @@ export async function createTournament(payload, config, { storage, fetchImpl = g
   try {
     const response = await fetchImpl(config.endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json',
+        ...(requestKey ? { 'Idempotency-Key': requestKey } : {}) },
       credentials: 'same-origin',
       body: JSON.stringify(payload),
       signal: controller.signal,

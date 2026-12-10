@@ -39,7 +39,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m server.run
 ```
 
-Open [**http://127.0.0.1:5000/**](http://127.0.0.1:5000/) in your browser. Use **My account** to register or sign in, then select **Create tournament**. To restart the app later, run only the last command for your platform.
+Open [**http://127.0.0.1:5000/**](http://127.0.0.1:5000/) in your browser. On first use, open **My account → Create account**. Enter a username with 3–32 English letters, digits or underscores and a password with 8–128 characters. Registration signs you in automatically. Select **Create tournament** in the sidebar to create your first event. Use **My account → Sign in** on later visits. To restart the server, run only the last command for your platform.
 
 The server runs locally and creates `var/tournaments.db` on first launch. Your events, scores and account settings stay in that database across restarts.
 
@@ -47,11 +47,12 @@ The server runs locally and creates `var/tournaments.db` on first launch. Your e
 
 | Feature | What you can do |
 | --- | --- |
-| **Tournament setup** | Create individual or team events, set the start and end times, and resume an unfinished draft. |
+| **Tournament setup** | Create individual or team events, resume an unfinished draft and use **Edit details** in **Tournaments**. Dates are editable until matches are scheduled. |
+| **Tournament list** | Filter by name, status, format or date. Use **Clear filters** or switch between **Active** and **Archived**. |
 | **Roster and attendance** | Add players or teams, set seed order, and mark arrivals using organiser check-in. |
 | **Brackets and scheduling** | Generate seeded single- or double-elimination brackets, or create a round-robin fixture list. Set match times within the event window. |
 | **Scores and advancement** | Enter scores, follow winners through the bracket, and track match progress from the tournament list. |
-| **Results and export** | Review the champion or round-robin standings, and export results as a JSON file. |
+| **Results and export** | Review the champion or round-robin standings, export results as JSON or CSV, or print the results. |
 | **Event page and sign-ups** | Enable a read-only event page for the schedule and results. Optionally accept participant sign-ups into the roster. |
 | **Organiser accounts** | Find your events under **My tournaments**, save a creation draft, and keep your sidebar colour and night-mode preferences. |
 

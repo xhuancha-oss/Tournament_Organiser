@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from flask import Blueprint, current_app, jsonify, request
 
 from controllers.accounts import current_account, require_account
@@ -23,7 +25,7 @@ def _account_id():
 def _check_access(tournament_id, account_id):
     repository = current_app.extensions["tournament_repository"]
     owner = repository.owner_id(tournament_id)
-    if owner is not None and owner != account_id:
+    if owner is None or owner != account_id:
         raise NotFoundError(f"Tournament {tournament_id} does not exist.")
 
 
@@ -34,13 +36,16 @@ def create_tournament():
     if not isinstance(payload, dict):
         raise ValidationError("Request body must be a JSON object.")
     owner_id = require_account(payload.get("account_id"))["id"]
-    tournament = _service().create(payload, owner_id=owner_id)
+    key = request.headers.get("Idempotency-Key")
+    if key is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", key):
+        raise ValidationError("Provide a valid creation request key.")
+    tournament = _service().create(payload, owner_id=owner_id, request_key=key)
     return jsonify(tournament.to_dict()), 201
 
 
 @bp.get("/api/tournaments")
 def list_tournaments():
-    return jsonify({"tournaments": _service().summaries(owner_id=_account_id())})
+    return jsonify({"tournaments": _service().summaries(owner_id=_account_id(), include_shared=False)})
 
 
 @bp.get("/api/tournaments/bracket-preview")
@@ -55,6 +60,27 @@ def preview_bracket():
 def get_tournament(tournament_id: int):
     _check_access(tournament_id, _account_id())
     return jsonify(_service().summary(tournament_id))
+
+@bp.put("/api/tournaments/<int:tournament_id>/details")
+def update_tournament_details(tournament_id: int):
+    account = require_account()
+    _check_access(tournament_id, account["id"])
+    changes = request.get_json(silent=True)
+    if not isinstance(changes, dict):
+        raise ValidationError("Request body must be a JSON object.")
+    require_account(changes.pop("account_id", None))
+    return jsonify(_service().update_details(tournament_id, changes))
+
+
+@bp.put("/api/tournaments/<int:tournament_id>/archive")
+def change_archive(tournament_id: int):
+    account = require_account()
+    _check_access(tournament_id, account["id"])
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or type(payload.get("archived")) is not bool:
+        raise ValidationError("Choose whether to archive or restore the tournament.")
+    require_account(payload.get("account_id"))
+    return jsonify(_service().change_archive(tournament_id, payload["archived"]))
 
 
 @bp.get("/api/tournaments/<int:tournament_id>/workspace")

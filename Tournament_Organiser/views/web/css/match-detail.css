@@ -54,12 +54,44 @@
 }
 
 .match-side {
+  --side-fill: #edf4ff;
+  --side-border: #b5cdf2;
+  --side-emphasis: #567fc3;
+  position: relative;
   display: grid;
   justify-items: center;
-  align-self: start;
+  align-self: stretch;
+  align-content: center;
   gap: 11px;
+  padding: clamp(36px, 4vw, 44px) clamp(7px, 2vw, 20px) clamp(12px, 2vw, 22px);
+  border: 1px solid var(--side-border);
+  border-radius: 14px;
+  background: var(--side-fill);
   overflow-wrap: anywhere;
   font-size: clamp(15px, 2vw, 22px);
+}
+
+.match-side:last-child {
+  --side-fill: #f5efff;
+  --side-border: #d1b8ec;
+  --side-emphasis: #9370c0;
+}
+
+[data-theme="night"] .match-side {
+  --side-fill: #202d47;
+  --side-border: #466084;
+  --side-emphasis: #7ca6e7;
+}
+
+[data-theme="night"] .match-side:last-child {
+  --side-fill: #2c223d;
+  --side-border: #6c548b;
+  --side-emphasis: #b995e5;
+}
+
+.match-side:has(> .match-winner) {
+  border-color: var(--side-emphasis);
+  box-shadow: inset 0 0 0 1px var(--side-emphasis);
 }
 
 .match-side .board-avatar {
@@ -82,14 +114,33 @@
   line-height: 1.12;
 }
 
-.match-current-score span,
-.match-winner {
+.match-current-score span {
   font-size: 13px;
 }
 
 .match-winner {
-  color: var(--ok);
-  font-weight: 650;
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 7px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #126441;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .match-current-score strong {
+    font-size: clamp(16px, 4.5vw, 22px);
+  }
+
+  .match-winner {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
 }
 
 .match-availability {
@@ -123,4 +174,22 @@
 .match-score-fields input {
   font-size: 21px;
   font-variant-numeric: tabular-nums;
+}
+
+.match-side .side-portraits:has(.board-avatar + .board-avatar) .board-avatar {
+  width: clamp(36px, 6vw, 62px);
+}
+
+.score-comparison {
+  flex-basis: 100%;
+}
+
+#clear-score-title ~ h3 {
+  margin-top: 12px;
+}
+
+#clear-score-title ~ ul {
+  max-height: 35vh;
+  overflow: auto;
+  padding-left: 24px;
 }

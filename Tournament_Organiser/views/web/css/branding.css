@@ -28,6 +28,23 @@
   background: var(--card);
 }
 
+.side-portraits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.side-portraits .board-avatar img {
+  padding: 0;
+  object-fit: cover;
+}
+
+.board-player .side-portraits .board-avatar {
+  width: 25px;
+}
+
 #preview-logo,
 #created-event-logo {
   --player-hue: 220;
@@ -147,29 +164,27 @@
 
 .team-members {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 95px), 1fr));
-  gap: 12px 6px;
-  margin: 16px 0 0;
+  gap: 8px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
-  text-align: center;
+  text-align: left;
 }
 
 .team-members li {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   overflow-wrap: anywhere;
 }
 
 .team-members .board-avatar {
-  width: 48px;
-  font-size: 18px;
+  width: 36px;
+  font-size: 15px;
   border-radius: 50%;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 680px) {
   .team-lineup-groups {
     grid-template-columns: 1fr;
   }
